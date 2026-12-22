@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignalSync Prototype | RFID Smart Ambulance Junction</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚑</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b101b;
+    --panel: #131c2e;
+    --panel-2: #19253d;
+    --border: #283652;
+    --text: #eef3fb;
+    --muted: #93a4c2;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --green: #22c55e;
+    --cyan: #38bdf8;
+    --road: #1c2230;
+    --lane: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Barlow', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 24px;
+    background: rgba(19, 28, 46, 0.92);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1.65rem;
+    letter-spacing: 0.03em;
+  }
+  .brand span {
+    font-size: 0.85rem;
+    color: var(--muted);
+    display: block;
+  }
+  .badge {
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .badge.normal { background: rgba(34,197,94,0.16); color: var(--green); border: 1px solid rgba(34,197,94,0.4); }
+  .badge.emergency { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid var(--red); animation: pulse 1s infinite; }
+  .badge.clearing { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid var(--yellow); }
+  @keyframes pulse { 50% { opacity: 0.65; } }
+
+  main {
+    max-width: 1180px;
+    margin: 24px auto;
+    padding: 0 20px 32px;
+    display: grid;
+    grid-template-columns: 1.3fr 0.9fr;
+    gap: 20px;
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1.25rem;
+    letter-spacing: 0.02em;
+    color: #dbe7fb;
+  }
+
+  /* Four-way junction */
+  .junction {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: 540px;
+    margin: 0 auto;
+    background: #142b1f;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    overflow: hidden;
+  }
+  .road-v {
+    position: absolute;
+    left: 34%;
+    width: 32%;
+    top: 0;
+    bottom: 0;
+    background: var(--road);
+    border-left: 2px solid #475569;
+    border-right: 2px solid #475569;
+  }
+  .road-h {
+    position: absolute;
+    top: 34%;
+    height: 32%;
+    left: 0;
+    right: 0;
+    background: var(--road);
+    border-top: 2px solid #475569;
+    border-bottom: 2px solid #475569;
+  }
+  .center-box {
+    position: absolute;
+    left: 34%;
+    top: 34%;
+    width: 32%;
+    height: 32%;
+    background: var(--road);
+    border: 2px dashed rgba(226,232,240,0.22);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    z-index: 2;
+  }
+  .center-timer {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 2.2rem;
+    line-height: 1;
+    color: var(--text);
+  }
+  .center-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: 0.06em;
+  }
+  .lane-dash-v {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: repeating-linear-gradient(to bottom, #cbd5e1 0 14px, transparent 14px 28px);
+    opacity: 0.45;
+  }
+  .lane-dash-h {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: repeating-linear-gradient(to right, #cbd5e1 0 14px, transparent 14px 28px);
+    opacity: 0.45;
+  }
+
+  /* Traffic lights */
+  .signal {
+    position: absolute;
+    background: #0a0f18;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 4px;
+    display: flex;
+    gap: 4px;
+    z-index: 4;
+  }
+  .signal.vertical { flex-direction: column; }
+  .bulb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #1f2937;
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  .bulb.r.on { background: var(--red); box-shadow: 0 0 10px var(--red); }
+  .bulb.y.on { background: var(--yellow); box-shadow: 0 0 10px var(--yellow); }
+  .bulb.g.on { background: var(--green); box-shadow: 0 0 10px var(--green); }
+
+  #sig-N { top: 21%; left: 26%; }
+  #sig-S { bottom: 21%; right: 26%; }
+  #sig-E { top: 26%; right: 21%; }
+  #sig-W { bottom: 26%; left: 21%; }
+
+  /* RFID Sensor zones */
+  .rfid-zone {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(56,189,248,0.2);
+    border: 2px solid var(--cyan);
+    z-index: 3;
+    transition: transform 0.2s, background 0.2s;
+  }
+  .rfid-zone.active {
+    background: var(--cyan);
+    box-shadow: 0 0 18px var(--cyan);
+    transform: scale(1.4);
+  }
+  #rfid-N { top: 10%; left: 41%; }
+  #rfid-S { bottom: 10%; left: 56%; }
+  #rfid-E { right: 10%; top: 41%; }
+  #rfid-W { left: 10%; top: 56%; }
+
+  .dir-tag {
+    position: absolute;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--muted);
+    background: rgba(11,16,27,0.8);
+    padding: 2px 7px;
+    border-radius: 4px;
+    z-index: 4;
+  }
+  #tag-N { top: 8px; left: 50%; transform: translateX(-50%); }
+  #tag-S { bottom: 8px; left: 50%; transform: translateX(-50%); }
+  #tag-E { right: 8px; top: 50%; transform: translateY(-50%); }
+  #tag-W { left: 8px; top: 50%; transform: translateY(-50%); }
+
+  /* Ambulance token */
+  .ambulance {
+    position: absolute;
+    font-size: 1.65rem;
+    line-height: 1;
+    z-index: 6;
+    display: none;
+    filter: drop-shadow(0 0 8px rgba(239,68,68,0.85));
+    transition: all 0.9s linear;
+  }
+
+  /* Controls */
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  button {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover { border-color: var(--cyan); background: #1e2d4a; }
+  button.primary { background: #dc2626; border-color: #ef4444; }
+  button.primary:hover { background: #b91c1c; }
+  button.secondary { background: #0f172a; }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .metric {
+    background: #0e1626;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .metric .label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .metric .value { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+
+  .timings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .chip {
+    font-size: 0.76rem;
+    background: #0e1626;
+    border: 1px solid var(--border);
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--muted);
+  }
+  .chip strong { color: var(--text); }
+
+  .log {
+    max-height: 210px;
+    overflow-y: auto;
+    background: #090e18;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+  }
+  .log div {
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(40,54,82,0.55);
+    color: #cbd5e1;
+  }
+  .log div:last-child { border-bottom: 0; }
+  .log .em { color: #fca5a5; }
+  .log .rfid { color: #7dd3fc; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div style="font-size:1.9rem;">🚑</div>
+    <div>
+      <h1>SignalSync Prototype</h1>
+      <span>RFID-Based Smart Ambulance Detection &amp; Traffic Management &bull; Pushya M.</span>
+    </div>
+  </div>
+  <div id="modeBadge" class="badge normal">Normal Cycle</div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Live Four-Way Junction Simulation</h2>
+    <div class="junction" id="junction">
+      <div class="road-v"><div class="lane-dash-v"></div></div>
+      <div class="road-h"><div class="lane-dash-h"></div></div>
+
+      <span class="dir-tag" id="tag-N">NORTH</span>
+      <span class="dir-tag" id="tag-S">SOUTH</span>
+      <span class="dir-tag" id="tag-E">EAST</span>
+      <span class="dir-tag" id="tag-W">WEST</span>
+
+      <!-- RFID Readers -->
+      <div class="rfid-zone" id="rfid-N" title="North RFID Reader"></div>
+      <div class="rfid-zone" id="rfid-S" title="South RFID Reader"></div>
+      <div class="rfid-zone" id="rfid-E" title="East RFID Reader"></div>
+      <div class="rfid-zone" id="rfid-W" title="West RFID Reader"></div>
+
+      <!-- Traffic Signals -->
+      <div class="signal vertical" id="sig-N"><div class="bulb r"></div><div class="bulb y"></div><div class="bulb g"></div></div>
+      <div class="signal vertical" id="sig-S"><div class="bulb r"></div><div class="bulb y"></div><div class="bulb g"></div></div>
+      <div class="signal" id="sig-E"><div class="bulb r"></div><div class="bulb y"></div><div class="bulb g"></div></div>
+      <div class="signal" id="sig-W"><div class="bulb r"></div><div class="bulb y"></div><div class="bulb g"></div></div>
+
+      <div class="center-box">
+        <div class="center-timer" id="timerDisplay">8s</div>
+        <div class="center-label" id="phaseLabel">N GREEN</div>
+      </div>
+
+      <div class="ambulance" id="ambulance">🚑</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Trigger Ambulance (RFID Tag Scan)</h2>
+    <div class="btn-grid">
+      <button class="primary" onclick="triggerAmbulance('N')">Dispatch North</button>
+      <button class="primary" onclick="triggerAmbulance('S')">Dispatch South</button>
+      <button class="primary" onclick="triggerAmbulance('E')">Dispatch East</button>
+      <button class="primary" onclick="triggerAmbulance('W')">Dispatch West</button>
+    </div>
+    <div class="btn-grid">
+      <button id="pauseBtn" class="secondary" onclick="togglePause()">Pause Simulation</button>
+      <button class="secondary" onclick="resetSim()">Reset Junction</button>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="label">Active Lane</div>
+        <div class="value" id="activeLane">North</div>
+      </div>
+      <div class="metric">
+        <div class="label">Signal State</div>
+        <div class="value" id="signalState">GREEN</div>
+      </div>
+      <div class="metric">
+        <div class="label">RFID Tag Detected</div>
+        <div class="value" id="rfidStatus">Standby</div>
+      </div>
+      <div class="metric">
+        <div class="label">Emergency Overrides</div>
+        <div class="value" id="overrideCount">0</div>
+      </div>
+    </div>
+
+    <div class="timings">
+      <span class="chip">Normal Green: <strong>8 s</strong></span>
+      <span class="chip">Yellow: <strong>3 s</strong></span>
+      <span class="chip">All-Red: <strong>2 s</strong></span>
+      <span class="chip">Emergency Green: <strong>20 s</strong></span>
+    </div>
+
+    <h2>System Event Log</h2>
+    <div class="log" id="eventLog"></div>
+  </section>
+</main>
+
+<script>
+  const DIRS = ['N', 'E', 'S', 'W'];
+  const DIR_NAME = { N: 'North', E: 'East', S: 'South', W: 'West' };
+  const TIMING = { GREEN: 8, YELLOW: 3, ALL_RED: 2, EMERGENCY_GREEN: 20 };
+
+  let dirIndex = 0;
+  let phase = 'GREEN'; // GREEN | YELLOW | ALL_RED
+  let remaining = TIMING.GREEN;
+  let paused = false;
+  let emergencyDir = null;
+  let pendingEmergencyDir = null;
+  let overrideCount = 0;
+
+  const timerDisplay = document.getElementById('timerDisplay');
+  const phaseLabel = document.getElementById('phaseLabel');
+  const activeLane = document.getElementById('activeLane');
+  const signalState = document.getElementById('signalState');
+  const rfidStatus = document.getElementById('rfidStatus');
+  const overrideCountEl = document.getElementById('overrideCount');
+  const modeBadge = document.getElementById('modeBadge');
+  const eventLog = document.getElementById('eventLog');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const amb = document.getElementById('ambulance');
+
+  function log(msg, cls = '') {
+    const line = document.createElement('div');
+    if (cls) line.className = cls;
+    const t = new Date().toLocaleTimeString([], { hour12: false });
+    line.textContent = `[${t}] ${msg}`;
+    eventLog.prepend(line);
+  }
+
+  function renderSignals() {
+    const current = DIRS[dirIndex];
+    DIRS.forEach(d => {
+      const sig = document.getElementById(`sig-${d}`);
+      const r = sig.querySelector('.r');
+      const y = sig.querySelector('.y');
+      const g = sig.querySelector('.g');
+      r.classList.remove('on');
+      y.classList.remove('on');
+      g.classList.remove('on');
+
+      if (phase === 'ALL_RED') {
+        r.classList.add('on');
+      } else if (d === current) {
+        if (phase === 'GREEN') g.classList.add('on');
+        if (phase === 'YELLOW') y.classList.add('on');
+      } else {
+        r.classList.add('on');
+      }
+    });
+
+    timerDisplay.textContent = `${remaining}s`;
+    activeLane.textContent = DIR_NAME[current];
+    signalState.textContent = emergencyDir && phase === 'GREEN' ? 'EMERGENCY GREEN' : phase.replace('_', ' ');
+    phaseLabel.textContent = phase === 'ALL_RED' ? 'ALL RED' : `${current} ${emergencyDir && phase === 'GREEN' ? 'EMG GREEN' : phase}`;
+
+    if (emergencyDir) {
+      modeBadge.textContent = `Emergency: ${DIR_NAME[emergencyDir]}`;
+      modeBadge.className = 'badge emergency';
+    } else if (pendingEmergencyDir) {
+      modeBadge.textContent = `Clearing for ${DIR_NAME[pendingEmergencyDir]}`;
+      modeBadge.className = 'badge clearing';
+    } else {
+      modeBadge.textContent = 'Normal Cycle';
+      modeBadge.className = 'badge normal';
+    }
+  }
+
+  function showAmbulance(dir) {
+    const starts = {
+      N: { top: '4%', left: '38%' },
+      S: { top: '86%', left: '53%' },
+      E: { top: '38%', left: '86%' },
+      W: { top: '53%', left: '4%' }
+    };
+    amb.style.display = 'block';
+    amb.style.top = starts[dir].top;
+    amb.style.left = starts[dir].left;
+  }
+
+  function moveAmbulanceAcross(dir) {
+    const ends = {
+      N: { top: '86%', left: '38%' },
+      S: { top: '4%', left: '53%' },
+      E: { top: '38%', left: '4%' },
+      W: { top: '53%', left: '86%' }
+    };
+    setTimeout(() => {
+      amb.style.top = ends[dir].top;
+      amb.style.left = ends[dir].left;
+    }, 100);
+  }
+
+  function clearRfidHighlights() {
+    DIRS.forEach(d => document.getElementById(`rfid-${d}`).classList.remove('active'));
+  }
+
+  function triggerAmbulance(dir) {
+    clearRfidHighlights();
+    document.getElementById(`rfid-${dir}`).classList.add('active');
+    rfidStatus.textContent = `AMB-${dir}104`;
+    showAmbulance(dir);
+    log(`RFID reader detected ambulance tag AMB-${dir}104 on ${DIR_NAME[dir]} approach.`, 'rfid');
+
+    const current = DIRS[dirIndex];
+    if (current === dir && phase === 'GREEN') {
+      emergencyDir = dir;
+      remaining = TIMING.EMERGENCY_GREEN;
+      overrideCount++;
+      overrideCountEl.textContent = String(overrideCount);
+      log(`Emergency priority active: ${DIR_NAME[dir]} extended to 20s GREEN.`, 'em');
+      moveAmbulanceAcross(dir);
+    } else {
+      pendingEmergencyDir = dir;
+      if (phase === 'GREEN') {
+        phase = 'YELLOW';
+        remaining = TIMING.YELLOW;
+        log(`Preempting ${DIR_NAME[current]} -> YELLOW (3s) then ALL-RED (2s).`, 'em');
+      }
+    }
+    renderSignals();
+  }
+
+  function tick() {
+    if (paused) return;
+    remaining -= 1;
+    if (remaining <= 0) {
+      if (phase === 'GREEN') {
+        if (emergencyDir) {
+          amb.style.display = 'none';
+          clearRfidHighlights();
+          rfidStatus.textContent = 'Standby';
+          log(`Emergency cleared on ${DIR_NAME[emergencyDir]}. Resuming normal cycle.`);
+          emergencyDir = null;
+        }
+        phase = 'YELLOW';
+        remaining = TIMING.YELLOW;
+      } else if (phase === 'YELLOW') {
+        phase = 'ALL_RED';
+        remaining = TIMING.ALL_RED;
+      } else if (phase === 'ALL_RED') {
+        if (pendingEmergencyDir) {
+          dirIndex = DIRS.indexOf(pendingEmergencyDir);
+          emergencyDir = pendingEmergencyDir;
+          pendingEmergencyDir = null;
+          phase = 'GREEN';
+          remaining = TIMING.EMERGENCY_GREEN;
+          overrideCount++;
+          overrideCountEl.textContent = String(overrideCount);
+          log(`Emergency GREEN (20s) granted to ${DIR_NAME[emergencyDir]}.`, 'em');
+          moveAmbulanceAcross(emergencyDir);
+        } else {
+          dirIndex = (dirIndex + 1) % DIRS.length;
+          phase = 'GREEN';
+          remaining = TIMING.GREEN;
+        }
+      }
+    }
+    renderSignals();
+  }
+
+  function togglePause() {
+    paused = !paused;
+    pauseBtn.textContent = paused ? 'Resume Simulation' : 'Pause Simulation';
+    log(paused ? 'Simulation paused.' : 'Simulation resumed.');
+  }
+
+  function resetSim() {
+    dirIndex = 0;
+    phase = 'GREEN';
+    remaining = TIMING.GREEN;
+    emergencyDir = null;
+    pendingEmergencyDir = null;
+    paused = false;
+    pauseBtn.textContent = 'Pause Simulation';
+    amb.style.display = 'none';
+    clearRfidHighlights();
+    rfidStatus.textContent = 'Standby';
+    eventLog.innerHTML = '';
+    log('Junction reset. Normal cycle active (N GREEN 8s).');
+    renderSignals();
+  }
+
+  log('SignalSync prototype initialized. Normal cycle: 8s G / 3s Y / 2s AR.');
+  renderSignals();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
