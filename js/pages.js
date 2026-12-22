@@ -8,7 +8,10 @@ const STEPS = [
   ['Green for 20 seconds', 'The ambulance direction receives a 20-second emergency green.'],
   ['Normal operation resumes', 'The signals return to their normal sequence.']
 ];
-const INFO = [['Project', 'SignalSync'], ['Student', 'Pushya M.'], ['Project Category', 'Fusion Project'],
+const INFO = [['Project', 'SignalSync'], ['Team Name', 'INITX'],
+  ['Team Members', ['Pushya M - 26IT121', 'Mahanth S B - 26IT092', 'Abilash S - 26CS006',
+    'Prathiesh S - 26CS280', 'Rohit R S - 26CS302', 'Prithiv S - 26CS281']],
+  ['Project Category', 'Fusion Project'],
   ['Domain', 'Smart Transportation and Embedded Systems'], ['Core Technology', 'RFID-Based Ambulance Detection'],
   ['Traffic Configuration', 'Four-Way Junction'], ['Emergency Green Duration', '20 Seconds']];
 const ARCH = [['🏷️', 'Ambulance RFID Tag', 'Carries the identity of the ambulance.'],
@@ -101,7 +104,9 @@ const Benefits = () => html`
     ['🏙️', 'Urban traffic and smart cities', 'Potential integration with smart city infrastructure.']]}/>`;
 
 const Info = () => html`<h1>Project information</h1>
-  <table><tbody>${INFO.map(([k, v]) => html`<tr key=${k}><th scope="row">${k}</th><td>${v}</td></tr>`)}</tbody></table>`;
+  <table><tbody>${INFO.map(([k, v]) => html`<tr key=${k}><th scope="row">${k}</th><td>${Array.isArray(v)
+    ? v.map(name => html`<div key=${name}>${name}</div>`)
+    : v}</td></tr>`)}</tbody></table>`;
 
 window.PAGES = {
   home: ['Home', Home], about: ['About', About], how: ['How It Works', How], simulation: ['Live Simulation', Simulation],
