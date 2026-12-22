@@ -1,0 +1,54 @@
+:root{--bg:#07152b;--blue:#2f8cff;--red:#e5203a;--green:#20d67b;--line:#ffffff24;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:#fff;font:17px/1.65 Barlow,system-ui,sans-serif;background:linear-gradient(115deg,var(--bg),#0b2850,var(--bg));background-size:300% 300%;animation:drift 18s ease infinite alternate}
+h1,h2,h3,.logo,.count{font-family:'Barlow Condensed',sans-serif;line-height:1.1}
+h1{font-size:clamp(2.2rem,6vw,4.2rem);margin:.3em 0}
+a{color:inherit}
+header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:12px 4vw;background:#07152be6;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{font-size:1.6rem;text-decoration:none}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{padding:4px 10px;text-decoration:none;border-bottom:3px solid transparent}
+nav a:hover,nav a[aria-current]{border-color:var(--blue)}
+.menu{display:none}
+main{max-width:1140px;min-height:70vh;margin:auto;padding:32px 20px;animation:in .35s}
+p{max-width:70ch}
+.hero,.sim{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center}
+.sim{grid-template-columns:1.4fr 1fr;align-items:start}
+.tag{font-size:1.4rem;color:#8cc2ff}
+.junction{width:100%;border-radius:18px;border:1px solid var(--line)}
+.btn,.menu{display:inline-block;font:700 1rem Barlow,sans-serif;color:#fff;background:#1668d6;border:1px solid transparent;border-radius:8px;padding:9px 16px;cursor:pointer;text-decoration:none}
+.btn.red{background:#c4152d}.btn.ghost{background:transparent;border-color:var(--blue)}
+.btn:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid #ffc53d;outline-offset:2px}
+.cards,.arch{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:28px 0;padding:0;list-style:none}
+.card{background:#ffffff0f;border:1px solid var(--line);border-radius:14px;padding:18px;backdrop-filter:blur(12px)}
+.cards .card{transition:transform .2s,border-color .2s}.cards .card:hover{transform:translateY(-4px);border-color:var(--blue)}
+.icon{font-size:2rem}
+.arch{grid-template-columns:minmax(0,520px);justify-content:center;gap:34px}
+.arch li{position:relative;text-align:center}.arch p{margin:auto}
+.arch li+li::before{content:'▼';position:absolute;top:-30px;left:48%;color:var(--blue)}
+.flow{list-style:none;padding:0;max-width:640px}
+.flow button{width:100%;text-align:left;color:#fff;font:inherit;background:#ffffff0a;border:0;border-left:4px solid var(--line);padding:11px 16px;margin:3px 0;cursor:pointer}
+.flow button.active{border-color:var(--green);background:#20d67b1f}.flow span{display:block}
+.count{font-size:4.5rem;text-align:center}.count.go{color:var(--green)}
+.status{list-style:none;padding:0}.status li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}
+.pill{min-width:74px;text-align:center;border-radius:20px;color:#07152b;font-weight:700}
+.pill.red{background:#ff6b7d}.pill.yellow{background:#ffc53d}.pill.green{background:var(--green)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.lamp{opacity:.18}.lamp.on{opacity:1;filter:drop-shadow(0 0 5px currentColor)}
+.lamp.red{fill:#ff3b4f;color:#ff3b4f}.lamp.yellow{fill:#ffc53d;color:#ffc53d}.lamp.green{fill:#20d67b;color:#20d67b}
+.lane-go{fill:#20d67b;opacity:.22}
+.siren{fill:var(--red);animation:siren .5s steps(1) infinite}
+table{width:100%;max-width:760px;border-collapse:collapse}
+th,td{text-align:left;padding:13px;border-bottom:1px solid var(--line)}th{color:#8cc2ff}
+footer{text-align:center;padding:28px;border-top:1px solid var(--line)}footer p{margin:2px auto}
+@keyframes drift{to{background-position:100% 100%}}
+@keyframes in{from{opacity:0}}
+@keyframes siren{50%{fill:var(--blue)}}
+@media(max-width:860px){
+.hero,.sim{grid-template-columns:1fr}
+.menu{display:block}
+nav{display:none;width:100%;flex-direction:column}nav.open{display:flex}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
